@@ -1,0 +1,58 @@
+<div class="app-shell">
+  <aside class="sidebar" [class.sidebar-open]="menuOpen()">
+    <a class="brand" routerLink="/" (click)="menuOpen.set(false)">
+      <span class="brand-mark" aria-hidden="true">F</span>
+      <span class="brand-copy">
+        <strong>FABRIC</strong>
+        <small>ASSET MANAGER</small>
+      </span>
+    </a>
+
+    <div class="sidebar-label">WORKSPACE</div>
+    <nav aria-label="Main navigation">
+      <a routerLink="/" routerLinkActive="nav-active" [routerLinkActiveOptions]="{ exact: true }" (click)="menuOpen.set(false)">
+        <span class="nav-icon">⌂</span> Overview
+      </a>
+      <a routerLink="/assets" routerLinkActive="nav-active" (click)="menuOpen.set(false)">
+        <span class="nav-icon">▤</span> Assets
+      </a>
+      <button class="nav-create" type="button" (click)="openCreateAsset()">
+        <span class="nav-icon">＋</span> Create asset
+      </button>
+    </nav>
+  </aside>
+
+  @if (menuOpen()) {
+    <button class="mobile-scrim" aria-label="Close navigation" (click)="menuOpen.set(false)"></button>
+  }
+
+  <div class="workspace">
+    <header class="topbar">
+      <button class="menu-toggle" type="button" aria-label="Toggle navigation" (click)="toggleMenu()">☰</button>
+      <div class="breadcrumb"><span>Workspace</span><span class="crumb-separator">/</span><strong>{{ pageTitle() }}</strong></div>
+    </header>
+
+    @if (notification(); as notice) {
+      <div class="toast" [class.toast-error]="notice.type === 'error'" [class.toast-success]="notice.type === 'success'" role="status">
+        <span>{{ notice.message }}</span>
+        <button type="button" aria-label="Dismiss notification" (click)="dismissNotification()">×</button>
+      </div>
+    }
+
+    <main class="main-content">
+      <router-outlet />
+    </main>
+  </div>
+
+  @if (createAssetOpen()) {
+    <div class="dialog-backdrop" role="presentation">
+      <section class="asset-form-dialog" role="dialog" aria-modal="true" aria-labelledby="asset-form-dialog-title">
+        <app-asset-form-dialog
+          [assetId]="null"
+          (saved)="onAssetCreated($event)"
+          (cancelled)="closeCreateAsset()"
+        />
+      </section>
+    </div>
+  }
+</div>

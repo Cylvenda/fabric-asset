@@ -1,0 +1,68 @@
+<section class="page-heading ">
+  <div>
+    <div class="eyebrow font-semibold">ON-CHAIN ASSET</div>
+    <p class="text-sm">Asset state returned for this ledger record.</p>
+  </div>
+  <a class="button button-secondary mt-4" routerLink="/assets">← Back to assets</a>
+  <div></div>
+</section>
+
+@if (loading()) {
+  <section class="panel detail-loading"><span class="skeleton skeleton-detail"></span><span class="skeleton skeleton-detail"></span></section>
+} @else if (error()) {
+  <div class="alert alert-error" role="alert"><strong>Asset unavailable</strong><span>{{ error() }}</span><a class="button button-secondary" routerLink="/assets">Return to assets</a></div>
+} @else if (asset(); as item) {
+  <section class="detail-layout">
+    <article class="panel asset-illustration">
+      <div class="illustration-top"><span class="record-label">ASSET RECORD</span><span class="record-dot"></span></div>
+      <div class="asset-cube" [style.--asset-color]="item.color"><span>{{ item.color.slice(0, 1).toUpperCase() }}</span></div>
+      <span class="illustration-color"><i [style.background]="item.color"></i>{{ item.color }}</span>
+      <h2>{{ item.id }}</h2>
+      <p>Asset identifier</p>
+    </article>
+    <article class="panel detail-information">
+      <div class="detail-title">
+        <div><h2>On-chain asset state</h2><p>Fields available for this asset record</p></div>
+        <div class="detail-actions">
+          <button class="button button-secondary" type="button" (click)="editing.set(true)">Edit asset</button>
+          <button class="button button-danger" type="button" (click)="confirmingDelete.set(true)">Delete</button>
+        </div>
+      </div>
+      <dl class="detail-grid">
+        <div><dt>Asset ID</dt><dd>{{ item.id }}</dd></div>
+        <div><dt>Owner</dt><dd>{{ item.owner }}</dd></div>
+        <div><dt>Color</dt><dd><span class="color-chip"><i [style.background]="item.color"></i>{{ item.color }}</span></dd></div>
+        <div><dt>Size</dt><dd>{{ item.size }}</dd></div>
+        <div class="value-detail"><dt>Appraised value (TZS)</dt><dd>TZS {{ item.appraisedValue | number:'1.0-2' }}</dd></div>
+      </dl>
+      <div class="detail-footnote">The asset record includes the fields above. Block numbers, transaction IDs, and commit validation are not provided as asset details.</div>
+    </article>
+  </section>
+}
+
+@if (editing() && asset(); as item) {
+  <div class="dialog-backdrop" role="presentation">
+    <section class="confirm-dialog edit-dialog" role="dialog" aria-modal="true" aria-labelledby="asset-form-dialog-title">
+      <app-asset-form-dialog
+        [assetId]="item.id"
+        (saved)="onAssetSaved($event)"
+        (cancelled)="editing.set(false)"
+      />
+    </section>
+  </div>
+}
+
+@if (confirmingDelete() && asset(); as item) {
+  <div class="dialog-backdrop">
+    <section class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-title">
+      <div class="dialog-warning">!</div>
+      <h2 id="delete-title">Delete asset?</h2>
+      <p>You are about to permanently delete this asset.</p>
+      <div class="asset-summary"><span>Asset ID</span><strong>{{ item.id }}</strong><span>Owner</span><strong>{{ item.owner }}</strong></div>
+      <div class="dialog-actions">
+        <button class="button button-secondary" type="button" [disabled]="deleting()" (click)="confirmingDelete.set(false)">Cancel</button>
+        <button class="button button-danger" type="button" [disabled]="deleting()" (click)="deleteAsset()">{{ deleting() ? 'Deleting…' : 'Confirm deletion' }}</button>
+      </div>
+    </section>
+  </div>
+}

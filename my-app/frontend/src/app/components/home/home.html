@@ -1,0 +1,110 @@
+<section class="page-heading w-full flex items-center justify-between">
+  <div>
+    <div class="eyebrow">OVERVIEW</div>
+    <p class="intro text-muted text-sm">Monitor asset records and their appraised values.</p>
+  </div>
+  <button class="button button-primary" type="button" (click)="openCreateAsset()">＋ Create asset</button>
+</section>
+
+<div class="stat-grid">
+  <article class="stat-card">
+    <div class="stat-top"><span>Total assets</span><span class="stat-icon blue">▤</span></div>
+    <strong>{{ loading() ? '—' : assets().length }}</strong>
+    <small>Asset records available</small>
+  </article>
+  <article class="stat-card">
+    <div class="stat-top"><span>Total appraised value (TZS)</span><span class="stat-icon green">T</span></div>
+    <strong>{{ loading() ? '—' : 'TZS ' + (totalValue() | number:'1.0-2') }}</strong>
+    <small>Sum of recorded values</small>
+  </article>
+  <article class="stat-card">
+    <div class="stat-top"><span>Unique owners</span><span class="stat-icon violet">♙</span></div>
+    <strong>{{ loading() ? '—' : owners() }}</strong>
+    <small>Distinct asset owners</small>
+  </article>
+  <article class="stat-card">
+    <div class="stat-top"><span>Asset colors</span><span class="stat-icon violet">◒</span></div>
+    <strong>{{ loading() ? '—' : uniqueColors() }}</strong>
+    <small>Distinct color values in records</small>
+  </article>
+</div>
+
+@if (error()) {
+  <div class="alert alert-error" role="alert">
+    <strong>Could not load assets</strong>
+    <span>{{ error() }}</span>
+    <button class="button button-secondary" type="button" (click)="loadAssets()">Retry</button>
+  </div>
+}
+
+<div class="dashboard-grid">
+  <section class="panel distribution-panel">
+    <div class="panel-heading">
+      <div><h2>Asset distribution</h2><p>Breakdown by color in the returned dataset</p></div>
+      <span class="panel-icon">◒</span>
+    </div>
+    @if (loading()) {
+      <div class="skeleton skeleton-chart"></div>
+    } @else if (colorDistribution().length) {
+      <div class="distribution-list">
+        @for (entry of colorDistribution(); track entry.color) {
+          <div class="distribution-row">
+            <div class="distribution-label"><span class="color-swatch" [style.background]="entry.color"></span><span>{{ entry.color }}</span><strong>{{ entry.count }}</strong></div>
+            <div class="bar-track"><span class="bar-fill" [style.width.%]="entry.share" [style.background]="entry.color"></span></div>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="empty-inline">No asset data available.</div>
+    }
+  </section>
+
+  <section class="panel ownership-panel">
+    <div class="panel-heading">
+      <div><h2>Asset ownership</h2><p>Owners with the most recorded assets</p></div>
+      <span class="panel-icon">♙</span>
+    </div>
+    @if (loading()) {
+      <div class="skeleton skeleton-chart"></div>
+    } @else if (ownerDistribution().length) {
+      <div class="owner-list">
+        @for (entry of ownerDistribution(); track entry.owner) {
+          <div class="owner-row">
+            <span class="owner-avatar">{{ entry.owner.slice(0, 1).toUpperCase() }}</span>
+            <span class="owner-name">{{ entry.owner }}</span>
+            <strong>{{ entry.count }}</strong>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="empty-inline">No ownership data available.</div>
+    }
+  </section>
+</div>
+
+<div class="dashboard-grid bottom-grid">
+  <section class="panel recent-panel">
+    <div class="panel-heading">
+      <div><h2>Latest asset records</h2><p>Last records in the returned list; no creation timestamps are available.</p></div>
+      <a routerLink="/assets" class="text-link">View all <span aria-hidden="true">→</span></a>
+    </div>
+    @if (loading()) {
+      <div class="skeleton skeleton-table"></div>
+    } @else if (latestAssets().length) {
+      <div class="compact-table">
+        <div class="compact-header"><span>ASSET</span><span>OWNER</span><span>COLOR</span><span>APPRAISED VALUE (TZS)</span></div>
+        @for (asset of latestAssets(); track asset.id) {
+          <a class="compact-row" [routerLink]="['/assets', asset.id]">
+            <strong>{{ asset.id }}</strong>
+            <span>{{ asset.owner }}</span>
+            <span><i class="color-swatch" [style.background]="asset.color"></i>{{ asset.color }}</span>
+            <strong>TZS {{ asset.appraisedValue | number:'1.0-2' }}</strong>
+          </a>
+        }
+      </div>
+    } @else {
+      <div class="empty-inline">No assets have been returned.</div>
+    }
+  </section>
+
+</div>

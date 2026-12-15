@@ -1,0 +1,129 @@
+<section class="page-heading w-full flex items-center justify-between">
+  <div>
+    <h1>Asset Management</h1>
+    <p class="text-sm">Manage and monitor assets recorded through the Hyperledger Fabric backend.</p>
+  </div>
+  <button class="button button-primary" type="button" (click)="openCreateAsset()">＋ Create new asset</button>
+</section>
+
+<div class="list-stats">
+  <div><small>Total assets</small><strong>{{ loading() ? '—' : assets().length }}</strong></div>
+  <div><small>Total appraised value (TZS)</small><strong>{{ loading() ? '—' : 'TZS ' + (totalValue() | number:'1.0-2') }}</strong></div>
+  <div><small>Asset owners</small><strong>{{ loading() ? '—' : ownerCount() }}</strong></div>
+</div>
+
+<section class="panel asset-panel" (document:click)="closeActionMenu()">
+  <div class="asset-toolbar">
+    <div class="search-wrap">
+      <span aria-hidden="true">⌕</span>
+      <input #searchInput type="search" placeholder="Search asset ID or owner" aria-label="Search by asset ID or owner" [value]="search()" (input)="updateSearch(searchInput.value)" />
+    </div>
+    <label class="filter-label">
+      <span>Color</span>
+      <select #colorSelect [value]="colorFilter()" (change)="updateColor(colorSelect.value)">
+        <option value="">All colors</option>
+        @for (color of colors(); track color) { <option [value]="color">{{ color }}</option> }
+      </select>
+    </label>
+    <button class="button button-secondary refresh-button" type="button" (click)="loadAssets()" [disabled]="loading()">↻ Refresh</button>
+  </div>
+
+  @if (error()) {
+    <div class="table-error" role="alert">
+      <strong>Asset records could not be loaded</strong>
+      <p>{{ error() }}</p>
+      <button class="button button-secondary" type="button" (click)="loadAssets()">Try again</button>
+    </div>
+  } @else {
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th><button type="button" (click)="sort('id')">Asset ID <span>{{ sortKey() === 'id' ? (sortAscending() ? '↑' : '↓') : '↕' }}</span></button></th>
+            <th>Color</th>
+            <th><button type="button" (click)="sort('size')">Size <span>{{ sortKey() === 'size' ? (sortAscending() ? '↑' : '↓') : '↕' }}</span></button></th>
+            <th>Owner</th>
+            <th><button type="button" (click)="sort('appraisedValue')">Appraised value (TZS) <span>{{ sortKey() === 'appraisedValue' ? (sortAscending() ? '↑' : '↓') : '↕' }}</span></button></th>
+            <th class="actions-heading">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            @for (row of [1, 2, 3, 4, 5]; track row) {
+              <tr class="skeleton-row"><td colspan="6"><span></span></td></tr>
+            }
+          } @else if (visibleAssets().length) {
+            @for (asset of visibleAssets(); track asset.id; let last = $last) {
+              <tr>
+                <td><a class="asset-id-link" [routerLink]="['/assets', asset.id]">{{ asset.id }}</a></td>
+                <td><span class="color-chip"><i [style.background]="asset.color"></i>{{ asset.color }}</span></td>
+                <td>{{ asset.size }}</td>
+                <td>{{ asset.owner }}</td>
+                <td class="value-cell">TZS {{ asset.appraisedValue | number:'1.0-2' }}</td>
+                <td class="row-actions">
+                  <div class="row-action-menu">
+                    <button
+                      type="button"
+                      class="button button-quiet action-menu-toggle"
+                      [attr.aria-label]="'Actions for asset ' + asset.id"
+                      aria-haspopup="true"
+                      [attr.aria-expanded]="openActionMenuId() === asset.id"
+                      (click)="toggleActionMenu(asset.id, $event)"
+                    >⋯</button>
+                    @if (openActionMenuId() === asset.id) {
+                      <div class="action-menu-dropdown" [class.action-menu-dropdown-up]="last" role="menu" [attr.aria-label]="'Actions for asset ' + asset.id">
+                        <button type="button" role="menuitem" class="action-menu-item" (click)="editAsset(asset)">Edit / Update</button>
+                        <button type="button" role="menuitem" class="action-menu-item action-menu-delete" (click)="confirmDelete(asset)">Delete</button>
+                      </div>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          } @else {
+            <tr><td class="empty-row" colspan="6">
+              <span class="empty-symbol">⌕</span>
+              <strong>{{ assets().length ? 'No matching assets' : 'No assets returned' }}</strong>
+              <small>{{ assets().length ? 'Adjust your search or color filter.' : 'Create an asset to add the first record.' }}</small>
+            </td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="table-footer">
+      <span>Showing {{ filteredAssets().length ? ((page() - 1) * pageSize + 1) : 0 }}–{{ Math.min(page() * pageSize, filteredAssets().length) }} of {{ filteredAssets().length }} assets</span>
+      <div class="pagination">
+        <button type="button" aria-label="Previous page" [disabled]="page() <= 1 || loading()" (click)="changePage(-1)">‹</button>
+        <span>Page {{ page() }} of {{ pageCount() }}</span>
+        <button type="button" aria-label="Next page" [disabled]="page() >= pageCount() || loading()" (click)="changePage(1)">›</button>
+      </div>
+    </div>
+  }
+</section>
+
+@if (pendingDelete(); as asset) {
+  <div class="dialog-backdrop" role="presentation">
+    <section class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-description">
+      <div class="dialog-warning">!</div>
+      <h2 id="delete-title">Delete asset?</h2>
+      <p id="delete-description">You are about to permanently delete this asset.</p>
+      <div class="asset-summary"><span>Asset ID</span><strong>{{ asset.id }}</strong><span>Owner</span><strong>{{ asset.owner }}</strong></div>
+      <div class="dialog-actions">
+        <button class="button button-secondary" type="button" (click)="pendingDelete.set(null)">Cancel</button>
+        <button class="button button-danger" type="button" [disabled]="deleting()" (click)="deleteAsset()">{{ deleting() ? 'Deleting…' : 'Delete asset' }}</button>
+      </div>
+    </section>
+  </div>
+}
+
+@if (editingAsset(); as asset) {
+  <div class="dialog-backdrop" role="presentation">
+    <section class="confirm-dialog edit-dialog" role="dialog" aria-modal="true" aria-labelledby="asset-form-dialog-title">
+      <app-asset-form-dialog
+        [assetId]="asset.id"
+        (saved)="onAssetSaved()"
+        (cancelled)="editingAsset.set(null)"
+      />
+    </section>
+  </div>
+}
