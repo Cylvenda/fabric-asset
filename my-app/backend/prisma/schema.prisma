@@ -1,0 +1,35 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model RegistrationRequest {
+  id String @id @default(uuid())
+
+  fullName String
+  email    String
+
+  enrollmentId String
+  organizationMspId String
+
+  status String @default("PENDING")
+
+  rejectionReason String?
+
+  submittedAt DateTime @default(now())
+  reviewedAt  DateTime?
+  expiresAt   DateTime?
+
+  @@unique([organizationMspId, enrollmentId])
+  @@index([status])
+  @@index([email])
+}

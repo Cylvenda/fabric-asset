@@ -1,12 +1,13 @@
 {
   "compilerOptions": {
-    "target": "ES2022",
-    "module": "nodenext",
+    "target": "ES2023",
+    "module": "ESNext",
     "esModuleInterop": true,
     "lib": ["ES2022"],
     "strict": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
+     "moduleResolution": "bundler",
     // Node runs the .ts files directly and tsc only typechecks, so imports
     // name the .ts files
     "noEmit": true,
@@ -16,7 +17,8 @@
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,
     "useUnknownInCatchVariables": false,
-    "types": ["node"]
+    "types": ["node"],
+     "ignoreDeprecations": "6.0"
   },
   "include": ["src/**/*.ts", "tests/**/*.ts", "eslint.config.ts"],
   "exclude": ["src/public/*"]

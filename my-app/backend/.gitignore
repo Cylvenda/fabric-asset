@@ -1,9 +1,14 @@
 **/node_modules
 **/**/*.log
 tsconfig.tsbuildinfo
+.agents
+.claude
+.windsurf
 
 # Rewritten on every test run
 src/repos/common/database.test.json
 
 # Keep production secrets out of git; share values through your deploy tooling
 config/.env.production
+
+/src/generated/prisma
