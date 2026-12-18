@@ -9,18 +9,9 @@ import helmet from 'helmet';
 import logger from 'jet-logger';
 import morgan from 'morgan';
 
-import { ApolloServer } from '@apollo/server';
-import { expressMiddleware } from '@as-integrations/express5';
-
 import { RouteError } from '#src/common/classes/route-errors.ts';
 import HttpStatusCodes from '#src/common/constants/HttpStatusCodes.ts';
-
 import { Env, NodeEnvs } from './common/constants/env.constants.ts';
-
-import { typeDefs } from './graphql/schema.ts';
-import { resolvers } from './graphql/resolvers.ts';
-import { AssetService } from './modules/assets/asset.service.ts';
-import { getContract } from './fabric/fabric-connection.ts';
 
 // ========================================================================= //
 //                                   EXEC                                    //
@@ -40,29 +31,6 @@ if (Env.NODE_ENV === NodeEnvs.PRODUCTION) {
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-
-// =============================== GraphQL ================================= //
-
-const apolloServer = new ApolloServer({
-  typeDefs,
-  resolvers,
-  formatError: (formattedError) => ({
-    message: formattedError.message,
-    extensions: { code: formattedError.extensions?.code },
-  }),
-});
-
-await apolloServer.start();
-
-app.use(
-  '/graphql',
-  expressMiddleware(apolloServer, {
-    context: async () => ({
-      contract: await getContract(),
-      assetService: new AssetService(),
-    }),
-  }),
-);
 
 // =============================== REST APIs =============================== /
 

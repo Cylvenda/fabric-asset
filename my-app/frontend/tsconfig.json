@@ -12,7 +12,11 @@
     "experimentalDecorators": true,
     "importHelpers": true,
     "target": "ES2022",
-    "module": "preserve"
+    "module": "preserve",
+    "paths": {
+      "@weftwallet/sdk": ["../../fabric-weft/packages/sdk/src/index.ts"],
+      "@weftwallet/protocol": ["../../fabric-weft/packages/protocol/src/index.ts"]
+    }
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,

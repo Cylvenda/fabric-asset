@@ -158,3 +158,9 @@ start-app:
 	@echo "Starting My App Fontend  and Backend..."
 	@cd "$(APP_DIR)/frontend" && npm start
 	@cd "$(APP_DIR)/backend" && npm start
+
+.PHONY: start-weft
+
+start-weft:
+	@echo "Starting Weft..."
+	@cd "$(CURDIR)/fabric-weft" && pnpm dev all

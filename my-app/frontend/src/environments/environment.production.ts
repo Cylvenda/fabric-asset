@@ -1,4 +1,7 @@
 export const environment = {
   production: true,
-  graphqlEndpoint: '/graphql',
+  fabric: {
+    channel: 'mychannel',
+    chaincode: 'basic',
+  },
 };

@@ -30,7 +30,47 @@
     <header class="topbar">
       <button class="menu-toggle" type="button" aria-label="Toggle navigation" (click)="toggleMenu()">☰</button>
       <div class="breadcrumb"><span>Workspace</span><span class="crumb-separator">/</span><strong>{{ pageTitle() }}</strong></div>
+      <div class="topbar-right" aria-label="Fabric-Weft wallet">
+        <div class="connection-pill" [class.connection-good]="wallet.status() === 'connected'">
+          <span class="status-dot" [class.status-online]="wallet.status() === 'connected'"></span>
+          @if (wallet.identity(); as identity) {
+            <span>{{ identity.name }} · {{ identity.mspId }}</span>
+            @if (wallet.activeNetwork(); as network) {
+              <span>{{ network.name }} · {{ wallet.channel }}</span>
+            }
+          } @else {
+            <span>
+              @switch (wallet.status()) {
+                @case ('checking') { Checking wallet… }
+                @case ('connecting') { Connecting… }
+                @case ('unavailable') { Wallet not detected }
+                @case ('error') { Wallet error }
+                @default { Wallet disconnected }
+              }
+            </span>
+          }
+        </div>
+        @if (wallet.identity()) {
+          <button class="button button-secondary button-small wallet-action" type="button" (click)="disconnectWallet()">Disconnect</button>
+        } @else {
+          <button class="button button-primary button-small wallet-action" type="button" [disabled]="wallet.status() === 'connecting'" (click)="connectWallet()">Connect Wallet</button>
+        }
+      </div>
     </header>
+
+    @if (wallet.error()) {
+      <div class="wallet-error" role="status">{{ wallet.error() }}</div>
+    }
+    @if (wallet.transactionState() === 'awaiting-confirmation') {
+      <div class="wallet-progress" role="status">Waiting for Fabric-Weft confirmation: {{ wallet.pendingFunction() }}</div>
+    } @else if (wallet.transactionState() === 'rejected') {
+      <div class="wallet-progress" role="status">Transaction rejected in Fabric-Weft. Nothing was submitted.</div>
+    }
+    @if (wallet.transactionState() !== 'awaiting-confirmation' && wallet.lastTransaction(); as transaction) {
+      <div class="wallet-progress wallet-committed" role="status">
+        {{ transaction.functionName }} · {{ transaction.status }} · block {{ transaction.blockNumber }} · tx {{ transaction.transactionId }}
+      </div>
+    }
 
     @if (notification(); as notice) {
       <div class="toast" [class.toast-error]="notice.type === 'error'" [class.toast-success]="notice.type === 'success'" role="status">

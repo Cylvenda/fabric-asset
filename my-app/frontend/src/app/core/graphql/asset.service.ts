@@ -1,169 +1,89 @@
 import { inject, Injectable } from '@angular/core';
-import { Apollo } from 'apollo-angular';
-import { CombinedGraphQLErrors } from '@apollo/client/errors';
-import { Observable, catchError, defer, map, throwError } from 'rxjs';
-import {
-  CREATE_ASSET,
-  DELETE_ASSET,
-  GET_ALL_ASSETS,
-  GET_ASSET,
-  UPDATE_ASSET,
-} from './asset.operations';
-import { Asset, AssetInput, GraphqlOperationError } from './asset.model';
+import { defer, from, map, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { WeftWalletService } from '../wallet/weft-wallet.service';
+import { Asset, AssetInput, AssetOperationError } from './asset.model';
 
-interface GetAllAssetsData {
-  getAllAssets: Asset[] | null;
-}
-
-interface GetAssetData {
-  getAsset: Asset | null;
-}
-
-interface AssetMutationData {
-  createAsset?: Asset | null;
-  updateAsset?: Asset | null;
-}
-
-interface DeleteAssetData {
-  deleteAsset: boolean;
-}
-
-interface OperationResponse<T> {
-  data?: T | null;
-  error?: unknown;
-}
+type LedgerAsset = Record<string, unknown>;
 
 @Injectable({ providedIn: 'root' })
 export class AssetService {
-  private readonly apollo = inject(Apollo);
-
-  readonly endpoint = environment.graphqlEndpoint;
+  private readonly wallet = inject(WeftWalletService);
+  readonly lastTransaction = this.wallet.lastTransaction;
 
   getAllAssets(): Observable<Asset[]> {
-    return this.apollo
-      .query<GetAllAssetsData>({ query: GET_ALL_ASSETS, fetchPolicy: 'network-only', errorPolicy: 'all' })
-      .pipe(
-        this.trackResponse(),
-        map((data) => {
-          if (!Array.isArray(data?.getAllAssets)) {
-            if (data?.getAllAssets === null) return [];
-            throw new GraphqlOperationError('The asset service returned an unexpected asset list response.', 'graphql');
-          }
-          return data.getAllAssets;
-        }),
-      );
+    return defer(() => from(this.wallet.contract().evaluateJson<unknown>('GetAllAssets'))).pipe(
+      map((result) => {
+        if (!Array.isArray(result)) {
+          throw new AssetOperationError('The ledger returned an unexpected asset list.', 'response');
+        }
+        return result.map((asset) => this.mapAsset(asset));
+      }),
+    );
   }
 
   getAsset(id: string): Observable<Asset> {
-    return this.apollo
-      .query<GetAssetData>({
-        query: GET_ASSET,
-        variables: { getAssetId: id },
-        fetchPolicy: 'network-only',
-        errorPolicy: 'all',
-      })
-      .pipe(
-        this.trackResponse(),
-        map((data) => {
-          if (!data?.getAsset) {
-            throw new GraphqlOperationError(`Asset "${id}" was not found or no asset record was returned.`, 'graphql');
-          }
-          return data.getAsset;
-        }),
-      );
+    return defer(() => from(this.wallet.contract().evaluateJson<unknown>('ReadAsset', id))).pipe(
+      map((asset) => this.mapAsset(asset)),
+    );
   }
 
   createAsset(input: AssetInput): Observable<Asset> {
-    return this.trackMutation(
-      () =>
-        this.apollo.mutate<AssetMutationData>({
-          mutation: CREATE_ASSET,
-          variables: {
-            createAssetId: input.id,
-            color: input.color,
-            size: input.size,
-            owner: input.owner,
-            appraisedValue: input.appraisedValue,
-          },
-          errorPolicy: 'all',
-        }),
-      (data) => this.requireAsset(data?.createAsset, 'create'),
-    );
+    return defer(() =>
+      from(this.wallet.submit('CreateAsset', [
+        input.id,
+        input.color,
+        String(input.size),
+        input.owner,
+        String(input.appraisedValue),
+      ])),
+    ).pipe(map(() => input));
   }
 
   updateAsset(input: AssetInput): Observable<Asset> {
-    return this.trackMutation(
-      () =>
-        this.apollo.mutate<AssetMutationData>({
-          mutation: UPDATE_ASSET,
-          variables: {
-            updateAssetId: input.id,
-            updateAssetColor2: input.color,
-            updateAssetSize2: input.size,
-            updateAssetOwner2: input.owner,
-            updateAssetAppraisedValue2: input.appraisedValue,
-          },
-          errorPolicy: 'all',
-        }),
-      (data) => this.requireAsset(data?.updateAsset, 'update'),
-    );
+    return defer(() =>
+      from(this.wallet.submit('UpdateAsset', [
+        input.id,
+        input.color,
+        String(input.size),
+        input.owner,
+        String(input.appraisedValue),
+      ])),
+    ).pipe(map(() => input));
   }
 
   deleteAsset(id: string): Observable<void> {
-    return this.trackMutation(
-      () =>
-        this.apollo.mutate<DeleteAssetData>({
-          mutation: DELETE_ASSET,
-          variables: { deleteAssetId: id },
-          errorPolicy: 'all',
-        }),
-      (data) => {
-        if (data?.deleteAsset !== true) {
-          throw new GraphqlOperationError('The asset service did not confirm deletion.', 'graphql');
-        }
-      },
-    );
+    return defer(() => from(this.wallet.submit('DeleteAsset', [id]))).pipe(map(() => undefined));
   }
 
-  private requireAsset(asset: Asset | null | undefined, action: string): Asset {
-    if (!asset || typeof asset.id !== 'string') {
-      throw new GraphqlOperationError(`The asset service returned no asset after the ${action} operation.`, 'graphql');
+  private mapAsset(value: unknown): Asset {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new AssetOperationError('The ledger returned an invalid asset record.', 'response');
     }
-    return asset;
-  }
 
-  private trackMutation<T, R>(
-    source: () => Observable<OperationResponse<T>>,
-    verify: (data: T | null | undefined) => R,
-  ): Observable<R> {
-    return defer(source).pipe(
-      this.trackResponse(),
-      map((data) => verify(data)),
-      catchError((error: unknown) => throwError(() => this.normalizeError(error))),
-    );
-  }
-
-  private trackResponse<T>(): (source: Observable<OperationResponse<T>>) => Observable<T | null | undefined> {
-    return (source) =>
-      source.pipe(
-        map((response) => {
-          if (response.error) throw this.normalizeError(response.error);
-          return response.data;
-        }),
-        catchError((error: unknown) => throwError(() => this.normalizeError(error))),
-      );
-  }
-
-  private normalizeError(error: unknown): GraphqlOperationError {
-    if (error instanceof GraphqlOperationError) return error;
-    if (CombinedGraphQLErrors.is(error)) {
-      const message = error.errors.map((item) => item.message).filter(Boolean).join('; ');
-      return new GraphqlOperationError(message || 'The asset operation failed.', 'graphql', error);
+    const record = value as LedgerAsset;
+    const id = this.text(record['ID'] ?? record['id']);
+    const color = this.text(record['Color'] ?? record['color']);
+    const owner = this.text(record['Owner'] ?? record['owner']);
+    const size = this.number(record['Size'] ?? record['size']);
+    const appraisedValue = this.number(record['AppraisedValue'] ?? record['appraisedValue']);
+    if (id === null || color === null || owner === null || size === null || appraisedValue === null || !Number.isInteger(size)) {
+      throw new AssetOperationError('The ledger returned an asset with invalid fields.', 'response');
     }
-    if (error instanceof Error) {
-      return new GraphqlOperationError(error.message || 'The asset service request failed.', 'network', error);
+
+    return { id, color, size, owner, appraisedValue };
+  }
+
+  private text(value: unknown): string | null {
+    return typeof value === 'string' ? value : null;
+  }
+
+  private number(value: unknown): number | null {
+    if (typeof value === 'number' && Number.isFinite(value)) return value;
+    if (typeof value === 'string' && value.trim() !== '') {
+      const parsed = Number(value);
+      if (Number.isFinite(parsed)) return parsed;
     }
-    return new GraphqlOperationError('The asset service returned an unknown error.', 'network', error);
+    return null;
   }
 }

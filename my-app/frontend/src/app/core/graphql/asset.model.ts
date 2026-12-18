@@ -14,13 +14,13 @@ export interface AssetInput {
   appraisedValue: number;
 }
 
-export class GraphqlOperationError extends Error {
+export class AssetOperationError extends Error {
   constructor(
     message: string,
-    readonly kind: 'graphql' | 'network',
+    readonly kind: 'ledger' | 'response',
     readonly details?: unknown,
   ) {
     super(message);
-    this.name = 'GraphqlOperationError';
+    this.name = 'AssetOperationError';
   }
 }

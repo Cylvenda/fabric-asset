@@ -2,7 +2,7 @@
   <div>
     <div class="eyebrow">{{ isEdit() ? 'UPDATE RECORD' : 'NEW RECORD' }}</div>
     <h2 id="asset-form-dialog-title">{{ isEdit() ? 'Edit asset' : 'Create asset' }}</h2>
-    <p>{{ isEdit() ? 'Update the values for this asset record.' : 'Register a new asset on the ledger-backed asset service.' }}</p>
+    <p>{{ isEdit() ? 'Update the values for this asset record.' : 'Submit a new asset through Fabric-Weft for wallet approval.' }}</p>
   </div>
   <button class="modal-close" type="button" aria-label="Close asset form" (click)="cancel()">×</button>
 </header>
@@ -51,7 +51,7 @@
       </div>
 
       @if (serverError()) {
-        <div class="form-server-error" role="alert"><strong>Backend operation failed</strong><span>{{ serverError() }}</span></div>
+        <div class="form-server-error" role="alert"><strong>Wallet transaction failed</strong><span>{{ serverError() }}</span></div>
       }
 
       <div class="form-actions">

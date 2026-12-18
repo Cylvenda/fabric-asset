@@ -66,7 +66,11 @@ export class AssetFormDialog implements OnInit {
     const request = this.isEdit() ? this.assetService.updateAsset(input) : this.assetService.createAsset(input);
     request.subscribe({
       next: (asset) => {
-        this.notifications.success(`Asset ${asset.id} was ${this.isEdit() ? 'updated' : 'created'} by the backend.`);
+        const transaction = this.assetService.lastTransaction();
+        const result = transaction
+          ? `${transaction.status} in block ${transaction.blockNumber} · tx ${transaction.transactionId}`
+          : 'committed';
+        this.notifications.success(`Asset ${asset.id} ${this.isEdit() ? 'updated' : 'created'}: ${result}.`);
         this.saved.emit(asset);
       },
       error: (error: Error) => {

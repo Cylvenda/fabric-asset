@@ -129,7 +129,12 @@ export class AssetListPage implements OnInit {
       next: () => {
         this.pendingDelete.set(null);
         this.deleting.set(false);
-        this.notifications.success(`Asset ${asset.id} was deleted by the backend.`);
+        const transaction = this.assetService.lastTransaction();
+        this.notifications.success(
+          transaction
+            ? `Asset ${asset.id} deleted: ${transaction.status} in block ${transaction.blockNumber} · tx ${transaction.transactionId}.`
+            : `Asset ${asset.id} deleted.`,
+        );
         this.loadAssets();
       },
       error: (error: Error) => {

@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AssetService } from './core/graphql/asset.service';
 import { NotificationService } from './core/notifications/notification.service';
+import { WeftWalletService } from './core/wallet/weft-wallet.service';
 import { App } from './app';
 
 describe('App', () => {
@@ -14,6 +15,22 @@ describe('App', () => {
         provideRouter([]),
         { provide: NotificationService, useValue: { current: signal(null), clear: () => undefined } },
         { provide: AssetService, useValue: { createAsset: () => of({ id: 'asset-1' }) } },
+        {
+          provide: WeftWalletService,
+          useValue: {
+            activeNetwork: signal(null),
+            channel: 'mychannel',
+            connect: vi.fn(),
+            disconnect: vi.fn(),
+            error: signal(''),
+            identity: signal(null),
+            initialize: vi.fn(),
+            lastTransaction: signal(null),
+            networks: signal([]),
+            status: signal('disconnected'),
+            transactionState: signal('idle'),
+          },
+        },
       ],
     }).compileComponents();
   });
